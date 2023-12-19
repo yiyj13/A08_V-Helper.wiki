@@ -37,7 +37,7 @@
 | GET | /api/users/login?code=xxx | 通过微信接口登录，第一次登录时会自动注册 |
 | GET | /api/users | 获取全部用户信息 |
 | PUT | /api/users/:id | 更新指定 id 的用户信息 |
-| GET | /api/users/:id/following | 获取指定 id 的用户关注的所有用户 |
+| GET | /api/users/:id/following | 获取指定 id 的用户关注的所有内容
 | GET | /api/users/addfollowingVaccine/:id?vaccine_id | 指定 id 的用户关注指定 vaccine_id 的疫苗 |
 | GET | /api/users/removefollowingVaccine/:id?vaccine_id | 指定 id 的用户取消关注指定 vaccine_id 的疫苗 |
 | GET | /api/users/addfollowingArticle/:id?article_id | 指定 id 的用户关注指定 article_id 的帖子 |
