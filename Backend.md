@@ -5,29 +5,28 @@
 - [X] 编写简单数据库模型和接口
 - [X] 配置文件，数据库连接
 - [X] 通过docker-compose部署测试
-- [ ] 完善数据库模型
+- [x] 完善数据库模型
   - [x] 在model中加入新模型时，需要在init中进行迁移
   - [x] 在service中实现对模型的增删改查
   - [x] 在handler中实现API接口，并注册路由
 - [x] 用户登录，主要通过微信接口实现
-- [ ] 对有需要的模型在获取时进行分页、排序(时间排序)和筛选(按疫苗)
-  - [x] 帖子
-  - [ ] 疫苗
+- [x] 对有需要的模型在获取时进行分页、排序(时间排序)和筛选(按疫苗)
+  - [x] 社区帖子
 - [x] 更方便地通过json数据更新数据库
 - [ ] 更新文档中相关API
 - [x] 接种记录的字段完善
 - [x] 收藏帖子和疫苗
 - [x] 解耦 接种记录 和 接种预约
 - [x] 根据疫苗筛选帖子
-- [ ] 消息提醒的发送 (https://developers.weixin.qq.com/miniprogram/dev/framework/open-ability/subscribe-message.html)
+- [x] 消息提醒的发送 (https://developers.weixin.qq.com/miniprogram/dev/framework/open-ability/subscribe-message.html)
 - [x] 图床
 - [x] github action
-- [ ] token验证
+- [x] token验证
 - [ ] 加密
 - [ ] 代码规范(配置文件)，详细注释
 - [x] 数据库时区更改
 - [ ] 单元测试
-- [ ] 性能测试
+- [x] 性能测试
 - [x] 路由拦截和重定向，部署时只暴露api接口
 
 
@@ -204,6 +203,19 @@ Post 时的json样例：
 }
 ```
 
+| POST | /api/messagesSubscribe | 给所有订阅了该疫苗的用户发送消息 |
+
+Post 时的json样例：
+注意vaccineId和vaxName没有做关联，需要前端保证一致性；如果不一致，vaccineId用于查找订阅了该疫苗的用户，vaxName用于消息内容
+```json
+{
+   "vaccineId": 1,
+   "page": "pages/welcome/welcome",
+   "vaxName": "新冠疫苗",
+   "vaxLocation": "本地社区医院",
+}
+```
+
 # 模型设计
 
 通过以下数据表来支持后端的功能：
@@ -371,6 +383,73 @@ type Clinic struct {
 }
 ```
 
+## 后端架构文档
+
+### 1. **Web框架**
+- 使用Go作为后端开发语言。
+- 采用Gin框架来构建RESTful API，提供了高性能和简洁的路由功能。
+
+### 2. **数据库**
+- 使用MySQL作为关系型数据库。
+- 通过GORM库实现对象关系映射（ORM），简化数据库操作。
+
+### 3. **API服务**
+- 设计和实现REST API，处理各种HTTP请求。
+- 提供用户认证、数据检索、创建、更新和删除等功能。
+
+### 4. **身份认证**
+- 实现Token-based认证机制，使用JWT（JSON Web Tokens）进行身份验证和授权。
+- 提供安全的用户登录流程，并保护API访问。
+
+### 5. **模型**
+- 定义数据模型，如用户、疫苗、文章等，使用Go结构体表示。
+- 确保模型与数据库表结构一致。
+
+### 6. **服务层**
+- 封装业务逻辑于服务层，例如用户管理、疫苗信息处理等。
+- 分离业务逻辑与API处理，提高代码可维护性。
+
+### 7. **错误处理**
+- 实现统一的错误处理机制。
+- 捕获异常，返回标准化的错误响应。
+
+### 8. **Docker容器**
+- 使用Docker进行应用容器化，确保一致的开发、测试和生产环境。
+- 使用`docker-compose`来管理多个容器服务。
+
+### 9. **数据库迁移**
+- 使用数据库迁移工具（如Flyway或Liquibase）管理数据库结构的更改。
+- 确保数据库结构的版本控制和追踪。
+
+### 10. **日志记录**
+- 实现日志记录系统，记录关键操作和错误信息。
+- 使用标准日志库或第三方日志服务。
+
+### 11. **前端集成**
+- 后端API与前端小程序集成，通过JSON格式交换数据。
+- 确保API的响应格式符合前端需求。
+
+### 12. **GitHub Actions**
+- 使用GitHub Actions实现CI/CD流程，自动化测试和部署流程。
+- 自动化构建Docker镜像，并部署到生产环境。
+
+### 13. **文件结构和代码组织**
+- 明确的项目结构，便于开发和维护：
+  - `cmd`: 存放程序的入口。
+  - `deployments`: 包含Docker相关配置和Dockerfile。
+  - `internal`: 存放私有应用和库代码。
+  - `pkg`: 存放可被外部应用使用的库代码。
+  - `tests`: 存放测试代码和性能测试脚本。
+
+### 14. **性能监控和优化**
+- 监控应用性能，定期进行性能测试。
+- 分析性能瓶颈并进行优化。
+
+### 15. **安全措施**
+- 采取安全措施保护敏感数据。
+- 定期更新依赖，修复安全漏洞。
+
+
 ## 项目优化
 
 在使用Go语言的Gin框架、Gorm ORM、Nginx作为路由器，以及MySQL作为数据库的项目中，下面是一些具体的最佳实践和注意事项，以确保后端服务的安全性、性能、可靠性和可维护性：
@@ -435,6 +514,103 @@ type Clinic struct {
    - 精心设计数据库模型和关联，以优化性能和简化数据访问逻辑。
    - 使用迁移来管理数据库结构的更改。
 
+## 部署
+用配置文件定义GitHub Actions的工作流程，用于自动化Docker容器化的Go后端应用程序的构建和部署。以下是该工作流程的详细步骤和解释：
+
+### 工作流程触发条件
+
+```yaml
+on:
+  push:
+    branches: [ go-backend, backend-dev ]
+```
+
+- 工作流程在`go-backend`和`backend-dev`分支上的推送事件时触发。
+- 这意味着每当有新的代码提交到这两个分支时，GitHub Actions将自动执行定义的步骤。
+
+### 工作流程任务：build-and-deploy
+
+```yaml
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+```
+
+- 定义了一个名为`build-and-deploy`的任务。
+- 该任务在最新版本的Ubuntu环境上运行。
+
+### 步骤1：检出代码
+
+```yaml
+- uses: actions/checkout@v2
+```
+
+- 使用`actions/checkout@v2`动作检出您的代码库到GitHub Actions运行器中。
+
+### 步骤2：部署到服务器
+
+```yaml
+- name: Deploy to Server
+  run: |
+    sshpass -p "xxxxxx" ssh -o StrictHostKeyChecking=no ubuntu@101.43.194.58 "cd /home/ubuntu/backend/A08_V-Helper && git pull && cd go-backend && sudo docker-compose up --build -d"
+```
+
+- 使用SSH连接到部署服务器（IP地址为`101.43.194.58`）。
+- 执行一系列命令来部署应用：
+  - 切换到项目目录。
+  - 拉取最新代码。
+  - 在`go-backend`目录中运行`docker-compose up --build -d`来构建并后台运行容器化应用。
+
+### 安全注意事项
+
+- SSH密码直接写在了脚本中，这可能会引起安全问题。建议使用更安全的认证方式，如SSH密钥。
+- 如果未来您想要使用Docker Hub构建和推送镜像，请确保您的DockerHub凭据是安全的。使用GitHub Secrets来存储敏感信息。
+
+## 性能测试报告
+
+### 测试概述
+
+**测试工具**: 使用Locust 2.20.0进行了性能测试。
+
+**测试目的**: 评估Web应用在并发用户负载下的性能表现。
+
+**测试场景**:
+- 测试了六个不同的API端点。
+- 总共模拟了200个并发用户。
+- 用户生成速率为每秒10个用户。
+
+### 测试结果
+
+**请求统计**:
+
+| 类型 | 路径                        | 请求数  | 失败率 | 平均响应时间 (ms) | 最小响应时间 (ms) | 最大响应时间 (ms) | 请求/秒 |
+|------|-----------------------------|---------|--------|-------------------|-------------------|-------------------|---------|
+| GET  | /                           | 959     | 0.00%  | 40                | 9                 | 895               | 3.26    |
+| GET  | /api/profiles               | 1915    | 0.00%  | 78                | 9                 | 3606              | 6.51    |
+| GET  | /api/temperature-records    | 3906    | 0.00%  | 41                | 8                 | 3349              | 13.28   |
+| GET  | /api/users                  | 1945    | 0.00%  | 60                | 10                | 1818              | 6.61    |
+| GET  | /api/vaccination-records    | 3888    | 0.00%  | 709               | 22                | 16251             | 13.22   |
+| GET  | /api/vaccines               | 3905    | 0.00%  | 1127              | 21                | 18216             | 13.28   |
+
+**响应时间分位数**:
+
+不同的API端点在不同的响应时间分位数上表现出了差异。特别是`/api/vaccination-records`和`/api/vaccines`在更高的分位数上显示了较长的响应时间，这可能表明在高负载下这些端点的性能表现下降。
+
+### 性能分析
+
+- **吞吐量**: 所有API端点总体上保持了较高的请求处理率。
+- **响应时间**: 大多数API端点的响应时间较短，但`/api/vaccination-records`和`/api/vaccines`的响应时间较长，特别是在95%以上的分位数，表明在高负载下可能存在性能瓶颈。
+- **可靠性**: 在测试过程中没有发现失败的请求，这说明服务在测试负载下保持了较高的可靠性。
+
+### 后续
+
+- **性能优化**: 对于响应时间较长的API端点，建议进行更深入的性能分析，以识别和解决可能的瓶颈。
+- **资源监控**: 在进行性能测试时监控服务器资源使用情况，如CPU、内存和网络使用情况，以帮助识别性能瓶颈。
+- **扩展性评估**: 考虑进行更高负载的测试，以评估服务在极端条件下的表现和扩展需求。
+
+### 总结
+
+总体而言，测试显示了应用在处理中等负载下的良好性能。然而，某些API端点在高分位数的响应时间表明可能存在性能优化的空间。
 
 ## 遇到的问题
 
@@ -566,3 +742,22 @@ JWT 主要包含三个部分，用点（`.`）分隔：
 - 确保处理用户数据时遵循隐私法规。
 - 敏感信息（如用户OpenID）应被适当保护。
 
+```mermaid
+graph TD
+    A[启动消息调度器] --> B[定期从数据库中检索消息]
+    B --> C{检查消息是否未发送<br>和发送时间是否到达}
+    C -->|是| D[触发消息发送逻辑]
+    C -->|否| E[等待下一次检索]
+    D --> F{发送消息<br>使用SendTemplateMessage}
+    F -->|成功| G[更新数据库<br>标记为已发送]
+    F -->|失败| H[记录错误<br>保持消息未发送状态]
+
+    style A fill:#f9f,stroke:#333,stroke-width:4px
+    style B fill:#bbf,stroke:#f66,stroke-width:2px
+    style C fill:#ddf,stroke:#333,stroke-width:2px
+    style D fill:#bdf,stroke:#333,stroke-width:2px
+    style E fill:#bdf,stroke:#333,stroke-width:2px
+    style F fill:#daf,stroke:#333,stroke-width:2px
+    style G fill:#bdf,stroke:#333,stroke-width:2px
+    style H fill:#fbb,stroke:#333,stroke-width:2px
+```
