@@ -22,8 +22,8 @@
 - [x] 图床
 - [x] github action
 - [x] token验证
-- [ ] 加密
-- [ ] 代码规范(配置文件)，详细注释
+- [x] 加密
+- [x] 代码规范(配置文件)，详细注释
 - [x] 数据库时区更改
 - [ ] 单元测试
 - [x] 性能测试
@@ -54,7 +54,7 @@
 Put 时的 json样例：
 ```json
 {
-   "openId": "1234567890",
+   //"openId": "1234567890", // OpenID将在通信时忽略
    "userName": "张三",
    "email": "123@mails.tsinghua.edu.cm",
    "phone": "1234567890",
@@ -140,7 +140,7 @@ json样例：
 | 方法 | 路由 | 功能 |
 | ---- | ---- | ---- |
 | POST | /api/articles | 发布帖子 |
-| GET | /api/articles?size=10&page=1&isBind=true&vaccineId=1 | 获取全部帖子，可选参数：size(每页大小，默认获取全部)、page(页码，默认为1)、isBind(是否绑定疫苗，不绑定则归为其他类型，默认获取全部)、vaccineId(疫苗id，不指定则获取全部) |
+| GET | /api/articles?size=10&page=1&isBind=true&vaccineId=1&inverted=true | 获取全部帖子，可选参数：size(每页大小，默认获取全部)、page(页码，默认为1)、isBind(是否绑定疫苗，不绑定则归为其他类型，默认获取全部)、vaccineId(疫苗id，不指定则获取全部)、inverted(是否倒序，默认为true) |
 | GET | /api/articles/:id | 获取指定 id 的帖子 |
 | GET | /api/articles/user/:userID | 获取指定 userID 的用户发布的所有帖子 |
 | PUT | /api/articles/:id | 更新指定 id 的帖子 |
@@ -191,7 +191,8 @@ Post 时的json样例：
 Post 时的json样例：
 ```json
 {
-   "openId": "1234567890",
+   "userId": 1,
+   //"openId": "1234567890", // OpenID将在通信时忽略
    "page": "pages/welcome/welcome",
    "vaxName": "新冠疫苗",
    "comment": "您的接种时间已到",
@@ -761,3 +762,80 @@ graph TD
     style G fill:#bdf,stroke:#333,stroke-width:2px
     style H fill:#fbb,stroke:#333,stroke-width:2px
 ```
+
+## 对称式加密设计
+
+在Web应用中实现对称式加密和解密的设计，目标是确保敏感数据在客户端和服务器之间安全传输。加密过程在后端进行，而解密过程在前端完成。
+
+#### 后端设计
+
+##### 使用的库和技术
+
+- **语言和框架**: Go (Golang) 使用 Gin Web框架。
+- **加密库**: `crypto/aes` 用于AES加密。
+- **加密模式**: CBC（密码块链接模式）。
+- **填充方案**: PKCS7。
+- **环境变量管理**: 使用`os.Getenv`从环境变量中读取加密密钥。
+
+##### 加密流程
+
+1. **密钥初始化**: 从环境变量中读取AES密钥（32字节对于AES-256）。
+2. **加密过程**:
+    - 使用`crypto/aes`库创建新的cipher块。
+    - 应用PKCS7填充标准来填充明文数据。
+    - 使用CBC模式和初始化向量（IV）进行加密。
+    - 将加密后的数据转换为十六进制字符串。
+
+#### 前端设计
+
+##### 使用的库和技术
+
+- **JavaScript库**: `CryptoJS`。
+- **加密模式**: 与后端匹配的CBC模式。
+- **填充方案**: PKCS7。
+
+##### 解密流程
+
+1. **密钥和IV获取**: 确保使用与后端相同的密钥和IV。
+2. **解密过程**:
+    - 使用`CryptoJS.AES.decrypt`方法进行解密。
+    - 将密文（十六进制字符串）转换为`CryptoJS`格式。
+    - 应用相同的CBC模式和PKCS7填充方案进行解密。
+    - 将解密后的数据转换回原始字符串格式。
+
+#### 安全性考虑
+
+- **密钥管理**: 密钥不应硬编码在代码中。使用安全的方式管理密钥，例如环境变量。
+- **传输安全**: 使用HTTPS来保护应用的所有通信。
+- **错误处理**: 加密和解密过程中的错误应该被正确处理并记录。
+- **数据完整性**: 确保加密数据在传输过程中未被篡改。
+
+#### 示例代码
+
+##### 后端（Go）
+
+```go
+// 示例的加密函数
+func Encrypt(plaintext string) (string, error) {
+    // 加密逻辑
+}
+```
+
+##### 前端（JavaScript）
+
+```javascript
+// 示例的解密函数
+function decrypt(encryptedText) {
+    // 解密逻辑
+}
+```
+
+#### 测试
+
+- **单元测试**: 对加密和解密函数进行彻底的单元测试。
+- **集成测试**: 在实际应用中测试加密和解密流程，确保前后端兼容。
+
+#### 维护和更新
+
+- 定期检查和更新所使用的加密库。
+- 关注安全漏洞和更新通知，及时应对可能的安全风险。
