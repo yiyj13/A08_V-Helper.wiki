@@ -195,7 +195,7 @@ Post 时的json样例：
    //"openId": "1234567890", // OpenID将在通信时忽略
    "page": "pages/welcome/welcome",
    "vaxName": "新冠疫苗",
-   "comment": "您的接种时间已到",
+   "comment": "我们的接种时间已到",
    "vaxLocation": "本地社区医院",
    "vaxNum": 1,
    "realTime": true,
@@ -498,7 +498,7 @@ type Clinic struct {
 
 ### 部署和持续集成
 1. **Docker化应用**：
-   - 使用Docker来容器化您的应用，这有利于确保一致的部署和运行环境。
+   - 使用Docker来容器化我们的应用，这有利于确保一致的部署和运行环境。
    - 使用Docker Compose或Kubernetes来管理容器和服务。
 
 2. **CI/CD流程**：
@@ -546,7 +546,7 @@ jobs:
 - uses: actions/checkout@v2
 ```
 
-- 使用`actions/checkout@v2`动作检出您的代码库到GitHub Actions运行器中。
+- 使用`actions/checkout@v2`动作检出我们的代码库到GitHub Actions运行器中。
 
 ### 步骤2：部署到服务器
 
@@ -565,7 +565,7 @@ jobs:
 ### 安全注意事项
 
 - SSH密码直接写在了脚本中，这可能会引起安全问题。建议使用更安全的认证方式，如SSH密钥。
-- 如果未来您想要使用Docker Hub构建和推送镜像，请确保您的DockerHub凭据是安全的。使用GitHub Secrets来存储敏感信息。
+- 如果未来我们想要使用Docker Hub构建和推送镜像，请确保我们的DockerHub凭据是安全的。使用GitHub Secrets来存储敏感信息。
 
 ## 性能测试报告
 
@@ -623,7 +623,7 @@ jobs:
 
 ### 解决方案
 
-1. **重试逻辑**：在 `app` 服务中添加数据库连接的重试逻辑。许多数据库客户端库提供了重试机制，或者您可以在应用代码中实现。
+1. **重试逻辑**：在 `app` 服务中添加数据库连接的重试逻辑。许多数据库客户端库提供了重试机制，或者我们可以在应用代码中实现。
 2. **等待脚本**：在 `app` 服务中使用一个等待脚本，确保在应用启动之前数据库已经准备好。这可以通过编写一个小的 shell 脚本来实现，该脚本在启动应用之前检查数据库连接。
 3. **健康检查**：在 `docker-compose.yml` 中为 `db` 服务配置健康检查（healthcheck）。这样，Docker 将等待直到健康检查通过后才视为 `db` 服务已经准备好。
 
@@ -666,7 +666,7 @@ services:
 
 ### 使用指针 (`*model.VaccinationRecord`)
 
-当您传递一个指针（如`*model.VaccinationRecord`）给一个接受`interface{}`类型的参数的函数时：
+当我们传递一个指针（如`*model.VaccinationRecord`）给一个接受`interface{}`类型的参数的函数时：
 
 1. **类型信息保留**：指针本身携带了其指向的值的类型信息。这意味着在运行时，Go运行时系统能够知道这个指针指向的是哪种类型的数据。
 
@@ -674,7 +674,7 @@ services:
 
 ### 使用值 (`model.VaccinationRecord`)
 
-当您传递一个值（如`model.VaccinationRecord`）给一个接受`interface{}`类型的参数的函数时：
+当我们传递一个值（如`model.VaccinationRecord`）给一个接受`interface{}`类型的参数的函数时：
 
 1. **类型信息丢失**：值被转换为`interface{}`类型时，会失去其原始的类型信息。在接口内部，值被视为`interface{}`，而不再是`model.VaccinationRecord`。
 
@@ -682,7 +682,7 @@ services:
 
 ### `json.Unmarshal`的要求
 
-`json.Unmarshal`函数的第二个参数需要是一个指向数据结构的指针，因为它需要在这个地址上修改数据。如果您传递一个值类型（非指针）给`json.Unmarshal`，它将无法执行预期的修改操作。
+`json.Unmarshal`函数的第二个参数需要是一个指向数据结构的指针，因为它需要在这个地址上修改数据。如果我们传递一个值类型（非指针）给`json.Unmarshal`，它将无法执行预期的修改操作。
 
 ### 为什么值类型不行
 
@@ -693,7 +693,7 @@ services:
 
 ### 结论
 
-为了确保`json.Unmarshal`能够正确地解析数据，并修改相应的数据结构，您应该始终传递一个指向期望数据结构的指针。这就是为什么使用`*model.VaccinationRecord`（指针类型）可以正确工作，而`model.VaccinationRecord`（值类型）不行的原因。
+为了确保`json.Unmarshal`能够正确地解析数据，并修改相应的数据结构，我们应该始终传递一个指向期望数据结构的指针。这就是为什么使用`*model.VaccinationRecord`（指针类型）可以正确工作，而`model.VaccinationRecord`（值类型）不行的原因。
 
 ## JWT
 
