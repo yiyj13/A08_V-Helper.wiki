@@ -656,6 +656,45 @@ services:
     # 其他配置...
 ```
 
+2. 在`func DecryptionAndBindingMiddleware(targetType interface{}) gin.HandlerFunc`中传入`targetType`的类型为`model.VaccinationRecord`时，`json.Unmarshal`无法正确解析数据，而传入`*model.VaccinationRecord`时可以正确解析数据。
+
+使用`*model.VaccinationRecord`的问题是如果之前解析过，则可能受到已有数据的影响，对于json数据中没有的字段，会保留之前的值，而不是置为默认值；解决方案是使用`reflect.New(reflect.TypeOf(targetType).Elem()).Interface()`来创建一个新的`*model.VaccinationRecord`。
+
+### 原因
+
+在Go语言中，当涉及到使用接口（如`interface{}`）和函数参数时，理解指针和值的传递方式是非常重要的。这关系到类型信息的保留和Go的类型系统如何工作。
+
+### 使用指针 (`*model.VaccinationRecord`)
+
+当您传递一个指针（如`*model.VaccinationRecord`）给一个接受`interface{}`类型的参数的函数时：
+
+1. **类型信息保留**：指针本身携带了其指向的值的类型信息。这意味着在运行时，Go运行时系统能够知道这个指针指向的是哪种类型的数据。
+
+2. **允许修改数据**：由于指针指向一个具体的内存地址，所以函数中对这个指针所指向的数据的任何修改都会反映到这个地址上。这对于`json.Unmarshal`这样需要修改数据的操作尤其重要。
+
+### 使用值 (`model.VaccinationRecord`)
+
+当您传递一个值（如`model.VaccinationRecord`）给一个接受`interface{}`类型的参数的函数时：
+
+1. **类型信息丢失**：值被转换为`interface{}`类型时，会失去其原始的类型信息。在接口内部，值被视为`interface{}`，而不再是`model.VaccinationRecord`。
+
+2. **无法修改原始数据**：由于传递的是值的拷贝，所以函数中对这个值的任何修改都不会反映到原始变量上。
+
+### `json.Unmarshal`的要求
+
+`json.Unmarshal`函数的第二个参数需要是一个指向数据结构的指针，因为它需要在这个地址上修改数据。如果您传递一个值类型（非指针）给`json.Unmarshal`，它将无法执行预期的修改操作。
+
+### 为什么值类型不行
+
+如果`targetType`是一个非指针（值类型），比如`model.VaccinationRecord`，并且被用作`json.Unmarshal`的参数（即使通过`&targetType`取其地址），问题在于：
+
+- 在传递给`DecryptionAndBindingMiddleware`时，`model.VaccinationRecord`被转换为`interface{}`，丢失了其原始的类型信息。
+- 当`&targetType`被用作`json.Unmarshal`的参数时，由于类型信息已丢失，`json.Unmarshal`只知道它有一个指向`interface{}`的指针，而不是一个指向`model.VaccinationRecord`的指针。
+
+### 结论
+
+为了确保`json.Unmarshal`能够正确地解析数据，并修改相应的数据结构，您应该始终传递一个指向期望数据结构的指针。这就是为什么使用`*model.VaccinationRecord`（指针类型）可以正确工作，而`model.VaccinationRecord`（值类型）不行的原因。
+
 ## JWT
 
 JSON Web Token（JWT）是一种开放标准（RFC 7519），用于在两个方之间安全地传输信息。在 Web 应用中，它通常用于身份验证和信息交换。JWT 是一个紧凑的、自包含的方式来安全地传输用户信息。
@@ -698,12 +737,9 @@ JWT 主要包含三个部分，用点（`.`）分隔：
    - 每当服务器收到一个请求，它会验证 JWT 的签名。
    - 如果签名有效，服务器将解析 JWT 中的有效载荷以识别和授权用户。
 
-### 安全性和实践建议
+### 具体实现
 
-- **保密性**: 服务器的签名密钥必须保密，只有服务器知道。
-- **HTTPS**: 在生产环境中，始终通过 HTTPS 发送 JWT，以避免中间人攻击。
-- **存储**: 不要在 JWT 中存储敏感信息，因为有效载荷可以被解码。
-- **短期有效性**: 为 JWT 设置合理的过期时间，以减少被盗用的风险。
+在`utils/jwt_utils.go`中实现了JWT的生成和验证逻辑，在`internal/handlers/handlers.go`中使用了JWT进行用户认证。
 
 通过使用 JWT，我们可以实现无状态的身份验证，这意味着服务器不需要存储任何用户的登录信息，从而使应用更加易于扩展。同时，它也为客户端和服务器之间的通信提供了一种安全可靠的方式来验证和传输用户身份信息。
 
@@ -739,9 +775,6 @@ JWT 主要包含三个部分，用点（`.`）分隔：
 - 消息调度器应避免创建过多goroutine，以减少资源消耗。
 - 数据库查询应优化，避免过大的数据加载和频繁查询。
 
-### 7. **安全和隐私**
-- 确保处理用户数据时遵循隐私法规。
-- 敏感信息（如用户OpenID）应被适当保护。
 
 ```mermaid
 graph TD
@@ -767,9 +800,9 @@ graph TD
 
 在Web应用中实现对称式加密和解密的设计，目标是确保敏感数据在客户端和服务器之间安全传输。加密过程在后端进行，而解密过程在前端完成。
 
-#### 后端设计
+### 后端设计
 
-##### 使用的库和技术
+#### 使用的库和技术
 
 - **语言和框架**: Go (Golang) 使用 Gin Web框架。
 - **加密库**: `crypto/aes` 用于AES加密。
@@ -777,7 +810,7 @@ graph TD
 - **填充方案**: PKCS7。
 - **环境变量管理**: 使用`os.Getenv`从环境变量中读取加密密钥。
 
-##### 加密流程
+#### 加密流程
 
 1. **密钥初始化**: 从环境变量中读取AES密钥（32字节对于AES-256）。
 2. **加密过程**:
@@ -786,56 +819,7 @@ graph TD
     - 使用CBC模式和初始化向量（IV）进行加密。
     - 将加密后的数据转换为十六进制字符串。
 
-#### 前端设计
+### 具体实现
 
-##### 使用的库和技术
+在`utils/crypto.go`中实现了对称式加密和解密逻辑，在`internal/handlers/handlers.go`中实现了中间件来对请求进行加密和解密，以确保敏感数据在客户端和服务器之间安全传输。
 
-- **JavaScript库**: `CryptoJS`。
-- **加密模式**: 与后端匹配的CBC模式。
-- **填充方案**: PKCS7。
-
-##### 解密流程
-
-1. **密钥和IV获取**: 确保使用与后端相同的密钥和IV。
-2. **解密过程**:
-    - 使用`CryptoJS.AES.decrypt`方法进行解密。
-    - 将密文（十六进制字符串）转换为`CryptoJS`格式。
-    - 应用相同的CBC模式和PKCS7填充方案进行解密。
-    - 将解密后的数据转换回原始字符串格式。
-
-#### 安全性考虑
-
-- **密钥管理**: 密钥不应硬编码在代码中。使用安全的方式管理密钥，例如环境变量。
-- **传输安全**: 使用HTTPS来保护应用的所有通信。
-- **错误处理**: 加密和解密过程中的错误应该被正确处理并记录。
-- **数据完整性**: 确保加密数据在传输过程中未被篡改。
-
-#### 示例代码
-
-##### 后端（Go）
-
-```go
-// 示例的加密函数
-func Encrypt(plaintext string) (string, error) {
-    // 加密逻辑
-}
-```
-
-##### 前端（JavaScript）
-
-```javascript
-// 示例的解密函数
-function decrypt(encryptedText) {
-    // 解密逻辑
-}
-```
-
-#### 测试
-
-- **单元测试**: 对加密和解密函数进行彻底的单元测试。
-- **集成测试**: 在实际应用中测试加密和解密流程，确保前后端兼容。
-
-#### 维护和更新
-
-- 定期检查和更新所使用的加密库。
-- 关注安全漏洞和更新通知，及时应对可能的安全风险。
